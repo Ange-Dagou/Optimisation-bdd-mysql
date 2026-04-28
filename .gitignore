@@ -1,0 +1,18 @@
+# Bases de donnees locales
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+
+# Editeurs
+.vscode/
+.idea/
+*.swp
+*~
+
+# Systeme
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,104 @@
+# =====================================================================
+# Configuration MySQL pour InnoDB - exemples de parametres cles
+# =====================================================================
+# Fichier : my.ini (Windows) ou my.cnf (Linux)
+# Apres modification, il faut redemarrer le service MySQL.
+# =====================================================================
+
+[mysqld]
+
+# ---------------------------------------------------------------------
+# Moteur de stockage par defaut
+# ---------------------------------------------------------------------
+# On force InnoDB pour toutes les nouvelles tables.
+default-storage-engine = InnoDB
+
+
+# ---------------------------------------------------------------------
+# innodb_buffer_pool_size : LE parametre le plus important
+# ---------------------------------------------------------------------
+# C'est la memoire RAM allouee au cache InnoDB (donnees + index).
+# Plus il est grand, plus MySQL evite de relire le disque.
+#
+# Regle : sur un serveur dedie a MySQL, le mettre a 70-80% de la RAM.
+# Sur un PC partage avec d'autres applis, plutot 50% pour ne pas saturer.
+#
+# Exemples :
+#   - Serveur 4 Go RAM dedie  -> 3G
+#   - Serveur 16 Go RAM dedie -> 12G
+#   - Poste de dev 8 Go RAM   -> 2G
+innodb_buffer_pool_size = 4G
+
+
+# ---------------------------------------------------------------------
+# innodb_buffer_pool_instances : nombre d'instances du buffer pool
+# ---------------------------------------------------------------------
+# Quand le buffer pool depasse 1 Go, le diviser en plusieurs instances
+# permet de reduire la contention en multi-thread.
+# Regle pratique : 1 instance par Go, plafonne a 8 ou 16.
+innodb_buffer_pool_instances = 4
+
+
+# ---------------------------------------------------------------------
+# innodb_log_file_size : taille des logs de transaction (redo log)
+# ---------------------------------------------------------------------
+# Un fichier plus grand reduit les ecritures sur disque pour les
+# transactions, mais augmente le temps de recovery apres un crash.
+# 256M a 1G est une bonne fourchette pour la plupart des cas.
+innodb_log_file_size = 512M
+
+
+# ---------------------------------------------------------------------
+# innodb_flush_log_at_trx_commit : strategie de flush des logs
+# ---------------------------------------------------------------------
+# 1 = flush a chaque commit (le plus sur, ACID complet, plus lent)
+# 2 = flush toutes les secondes (un peu moins sur, beaucoup plus rapide)
+# 0 = pas de flush au commit (rapide mais risque de perdre 1s de donnees)
+#
+# En production critique : 1
+# En preprod ou logs analytiques : 2
+innodb_flush_log_at_trx_commit = 1
+
+
+# ---------------------------------------------------------------------
+# innodb_flush_method : methode d'ecriture sur disque
+# ---------------------------------------------------------------------
+# Sous Linux, O_DIRECT evite le double cache (OS + InnoDB).
+# Sous Windows, ne pas mettre cette option (laisser par defaut).
+# innodb_flush_method = O_DIRECT
+
+
+# ---------------------------------------------------------------------
+# max_connections : nombre maximum de connexions simultanees
+# ---------------------------------------------------------------------
+# Trop bas = des connexions sont rejetees en periode de pointe.
+# Trop haut = consommation memoire excessive.
+# Pour une appli standard, 200-500 suffit largement.
+max_connections = 300
+
+
+# ---------------------------------------------------------------------
+# query_cache : DESACTIVE en MySQL 5.7+, supprime en 8.0
+# ---------------------------------------------------------------------
+# Le query cache global est obsolete. Ne pas l'activer.
+query_cache_type = 0
+query_cache_size = 0
+
+
+# ---------------------------------------------------------------------
+# slow_query_log : pour identifier les requetes lentes a optimiser
+# ---------------------------------------------------------------------
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/slow.log
+long_query_time = 2          # seuil en secondes
+log_queries_not_using_indexes = 1
+
+
+# =====================================================================
+# Apres modification :
+#   - Sous Windows : redemarrer le service "MySQL" via services.msc
+#   - Sous Linux   : sudo systemctl restart mysql
+#
+# Pour verifier qu'un parametre est bien pris en compte :
+#   SHOW VARIABLES LIKE 'innodb_buffer_pool_size';
+# =====================================================================
