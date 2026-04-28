@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimisation MySQL — Dagou Vavo Ange</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0d0c;
+    --surface: #1a1816;
+    --border: #2a2724;
+    --text: #e8e3dc;
+    --muted: #8a827a;
+    --accent: #d97706;
+    --accent-soft: #f59e0b;
+    --code-bg: #141210;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    position: relative;
+    z-index: 2;
+  }
+
+  nav {
+    border-bottom: 1px solid var(--border);
+    padding: 1.2rem 0;
+    position: sticky;
+    top: 0;
+    background: rgba(14, 13, 12, 0.92);
+    backdrop-filter: blur(10px);
+    z-index: 50;
+  }
+
+  .nav-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--accent-soft);
+    letter-spacing: 0.05em;
+  }
+
+  .logo::before {
+    content: '~/ ';
+    color: var(--muted);
+  }
+
+  .nav-links { display: flex; gap: 1.8rem; }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-family: 'JetBrains Mono', monospace;
+    transition: color 0.15s;
+  }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .hero { padding: 6rem 0 4rem; }
+
+  .breadcrumb {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 2rem;
+    letter-spacing: 0.05em;
+  }
+
+  .breadcrumb span { color: var(--accent-soft); }
+
+  .hero h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: clamp(2.8rem, 6vw, 4.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--accent-soft);
+  }
+
+  .hero-lead {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 620px;
+    margin-bottom: 3rem;
+    line-height: 1.7;
+  }
+
+  .hero-meta {
+    display: flex;
+    gap: 2.5rem;
+    flex-wrap: wrap;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .meta-item { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+
+  .meta-label {
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.7rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .meta-value { color: var(--text); font-weight: 500; }
+
+  .result-banner {
+    margin: 4rem 0;
+    padding: 3rem;
+    background: linear-gradient(135deg, var(--surface), var(--bg));
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-banner::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--accent);
+  }
+
+  .result-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 1rem;
+  }
+
+  .result-number {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(4rem, 10vw, 6.5rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--accent-soft);
+    letter-spacing: -0.04em;
+    margin-bottom: 0.8rem;
+  }
+
+  .result-text { font-size: 1.05rem; color: var(--text); max-width: 600px; }
+
+  section {
+    padding: 5rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-bottom: 1rem;
+  }
+
+  section h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 2.2rem;
+    margin-bottom: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  .lead-p {
+    font-size: 1.05rem;
+    color: var(--muted);
+    max-width: 720px;
+    margin-bottom: 2.5rem;
+  }
+
+  .axes { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+
+  .axe {
+    padding: 2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .axe:hover {
+    border-color: var(--accent);
+    transform: translateX(4px);
+  }
+
+  .axe-header {
+    display: flex;
+    align-items: baseline;
+    gap: 1.2rem;
+    margin-bottom: 1rem;
+  }
+
+  .axe-num {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent-soft);
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .axe-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 1.4rem;
+    letter-spacing: -0.01em;
+  }
+
+  .axe-desc {
+    color: var(--muted);
+    margin-bottom: 1.2rem;
+    font-size: 0.95rem;
+  }
+
+  .axe code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    color: var(--accent-soft);
+    background: var(--bg);
+    padding: 0.1rem 0.35rem;
+    border-radius: 2px;
+  }
+
+  .axe-tags { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--muted);
+    background: var(--bg);
+  }
+
+  .code-block {
+    margin: 2.5rem 0;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .code-header {
+    padding: 0.7rem 1.2rem;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .code-dots { display: flex; gap: 0.4rem; }
+
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border); }
+  .dot.r { background: #ef4444; }
+  .dot.y { background: #f59e0b; }
+  .dot.g { background: #84cc16; }
+
+  pre {
+    padding: 1.5rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+
+  .kw { color: #f59e0b; font-weight: 600; }
+  .str { color: #84cc16; }
+  .com { color: #6b6058; font-style: italic; }
+  .num { color: #ec4899; }
+  .fn { color: #60a5fa; }
+
+  .method-steps {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 2rem;
+    padding: 2rem 0;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+
+  .step:last-child { border-bottom: none; }
+
+  .step-num {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 3rem;
+    color: var(--accent);
+    line-height: 1;
+    font-style: italic;
+  }
+
+  .step-content h3 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 1.3rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .step-content p { color: var(--muted); font-size: 0.95rem; }
+
+  .step-content code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    color: var(--accent-soft);
+    background: var(--surface);
+    padding: 0.1rem 0.35rem;
+    border-radius: 2px;
+  }
+
+  .contact-section {
+    padding: 6rem 0 4rem;
+    text-align: center;
+    border-top: 1px solid var(--border);
+  }
+
+  .contact-section h2 { font-size: 3rem; margin-bottom: 1.5rem; }
+
+  .contact-section p {
+    color: var(--muted);
+    margin-bottom: 3rem;
+    max-width: 540px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .links { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+  .btn {
+    padding: 0.85rem 1.8rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    text-decoration: none;
+    border-radius: 2px;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid var(--accent);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-soft);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-outline:hover {
+    border-color: var(--accent);
+    color: var(--accent-soft);
+  }
+
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-family: 'JetBrains Mono', monospace;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 640px) {
+    .nav-links { gap: 1rem; }
+    .nav-links a:not(:last-child) { display: none; }
+    .hero { padding: 4rem 0 2rem; }
+    .step { grid-template-columns: 60px 1fr; gap: 1.2rem; }
+    .step-num { font-size: 2.5rem; }
+    .result-banner { padding: 2rem; }
+    section { padding: 3rem 0; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div class="logo">dagou-ange/optimisation-mysql</div>
+    <div class="nav-links">
+      <a href="#contexte">Contexte</a>
+      <a href="#axes">Optimisations</a>
+      <a href="#methode">Méthode</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <section class="hero" style="border-top: none;">
+    <div class="breadcrumb">PROJET / STAGE BTS / <span>OPTIMISATION DE BASE DE DONNÉES</span></div>
+
+    <h1>Optimiser une base<br>MySQL <em>volumineuse</em><br>en production.</h1>
+
+    <p class="hero-lead">
+      Étude technique menée pendant mon stage de fin d'études BTS sur l'optimisation
+      d'une base MySQL critique en environnement de production. Migration de moteur,
+      tuning serveur, indexation et partitionnement.
+    </p>
+
+    <div class="hero-meta">
+      <div class="meta-item">
+        <div class="meta-label">Durée</div>
+        <div class="meta-value">3 mois</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Contexte</div>
+        <div class="meta-value">Stage BTS — Côte d'Ivoire</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Stack</div>
+        <div class="meta-value">MySQL · InnoDB · SQL</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Année</div>
+        <div class="meta-value">2023</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="result-banner">
+    <div class="result-label">// Résultat obtenu</div>
+    <div class="result-number">−43%</div>
+    <p class="result-text">
+      Réduction du temps de réponse moyen des requêtes SQL critiques après application
+      des 4 axes d'optimisation, mesurée sur les requêtes les plus utilisées par l'application.
+    </p>
+  </div>
+
+  <section id="contexte">
+    <div class="section-num">/ 01 — CONTEXTE</div>
+    <h2>Une base critique, des requêtes lentes</h2>
+    <p class="lead-p">
+      Une application nationale (gestion de compteurs prépayé / post-payé) reposait
+      sur une base MySQL volumineuse, initialement sous moteur MyISAM. Certaines requêtes
+      mettaient plusieurs secondes à s'exécuter, ce qui ralentissait l'application en production.
+    </p>
+    <p class="lead-p">
+      Mon travail a consisté à analyser méthodiquement les goulets d'étranglement et à
+      appliquer 4 axes d'optimisation, en mesurant l'impact de chacun avant et après.
+    </p>
+  </section>
+
+  <section id="axes">
+    <div class="section-num">/ 02 — LES 4 AXES D'OPTIMISATION</div>
+    <h2>Une démarche en quatre temps</h2>
+
+    <div class="axes">
+
+      <div class="axe">
+        <div class="axe-header">
+          <div class="axe-num">01</div>
+          <div class="axe-title">Migration MyISAM → InnoDB</div>
+        </div>
+        <p class="axe-desc">
+          Passage à InnoDB pour bénéficier des transactions ACID, du verrouillage au niveau
+          ligne (et non plus au niveau table), et du support des clés étrangères.
+        </p>
+        <div class="axe-tags">
+          <span class="tag">ALTER TABLE</span>
+          <span class="tag">InnoDB</span>
+          <span class="tag">ACID</span>
+        </div>
+      </div>
+
+      <div class="axe">
+        <div class="axe-header">
+          <div class="axe-num">02</div>
+          <div class="axe-title">Tuning du fichier my.ini</div>
+        </div>
+        <p class="axe-desc">
+          Ajustement des paramètres serveur clés : <code>innodb_buffer_pool_size</code>
+          calibré à la RAM disponible, <code>innodb_log_file_size</code>, et activation
+          du slow query log pour identifier les requêtes lentes.
+        </p>
+        <div class="axe-tags">
+          <span class="tag">my.ini</span>
+          <span class="tag">buffer_pool</span>
+          <span class="tag">slow_log</span>
+        </div>
+      </div>
+
+      <div class="axe">
+        <div class="axe-header">
+          <div class="axe-num">03</div>
+          <div class="axe-title">Indexation stratégique</div>
+        </div>
+        <p class="axe-desc">
+          Analyse via <code>EXPLAIN</code> des requêtes les plus fréquentes, puis création
+          d'index simples et composés sur les colonnes de filtre et de jointure.
+          Suppression des index inutilisés.
+        </p>
+        <div class="axe-tags">
+          <span class="tag">EXPLAIN</span>
+          <span class="tag">CREATE INDEX</span>
+          <span class="tag">composite_keys</span>
+        </div>
+      </div>
+
+      <div class="axe">
+        <div class="axe-header">
+          <div class="axe-num">04</div>
+          <div class="axe-title">Partitionnement des tables</div>
+        </div>
+        <p class="axe-desc">
+          Découpage logique des tables les plus volumineuses : partitionnement par
+          <strong>RANGE</strong> sur les colonnes temporelles, et par <strong>HASH</strong>
+          pour répartir les lignes selon un identifiant.
+        </p>
+        <div class="axe-tags">
+          <span class="tag">PARTITION BY RANGE</span>
+          <span class="tag">PARTITION BY HASH</span>
+          <span class="tag">partition_pruning</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots">
+          <span class="dot r"></span>
+          <span class="dot y"></span>
+          <span class="dot g"></span>
+        </div>
+        <span>partitionnement_par_range.sql</span>
+      </div>
+<pre><span class="com">-- Partitionnement par RANGE sur une table de transactions</span>
+<span class="com">-- MySQL ne lira que la partition correspondant a la periode demandee</span>
+
+<span class="kw">CREATE TABLE</span> transactions (
+    id <span class="kw">BIGINT NOT NULL AUTO_INCREMENT</span>,
+    client_id <span class="kw">INT NOT NULL</span>,
+    montant <span class="kw">DECIMAL</span>(<span class="num">10</span>, <span class="num">2</span>) <span class="kw">NOT NULL</span>,
+    date_transaction <span class="kw">DATE NOT NULL</span>,
+    <span class="kw">PRIMARY KEY</span> (id, date_transaction)
+)
+<span class="kw">ENGINE</span> = InnoDB
+<span class="kw">PARTITION BY RANGE</span> (<span class="fn">YEAR</span>(date_transaction)) (
+    <span class="kw">PARTITION</span> p_2022 <span class="kw">VALUES LESS THAN</span> (<span class="num">2023</span>),
+    <span class="kw">PARTITION</span> p_2023 <span class="kw">VALUES LESS THAN</span> (<span class="num">2024</span>),
+    <span class="kw">PARTITION</span> p_2024 <span class="kw">VALUES LESS THAN</span> (<span class="num">2025</span>),
+    <span class="kw">PARTITION</span> p_futur <span class="kw">VALUES LESS THAN MAXVALUE</span>
+);
+
+<span class="com">-- Cette requete ne lira que la partition p_2024</span>
+<span class="kw">EXPLAIN PARTITIONS</span>
+<span class="kw">SELECT</span> <span class="fn">SUM</span>(montant)
+<span class="kw">FROM</span> transactions
+<span class="kw">WHERE</span> date_transaction <span class="kw">BETWEEN</span> <span class="str">'2024-01-01'</span> <span class="kw">AND</span> <span class="str">'2024-12-31'</span>;</pre>
+    </div>
+  </section>
+
+  <section id="methode">
+    <div class="section-num">/ 03 — MÉTHODOLOGIE</div>
+    <h2>Mesurer, identifier, agir, mesurer</h2>
+    <p class="lead-p">
+      L'optimisation d'une base de données ne se fait pas au hasard. La démarche que
+      j'ai suivie repose sur la mesure systématique avant et après chaque modification.
+    </p>
+
+    <div class="method-steps">
+      <div class="step">
+        <div class="step-num">i.</div>
+        <div class="step-content">
+          <h3>Mesure avant optimisation</h3>
+          <p>Utilisation d'<code>EXPLAIN</code> sur les requêtes lentes pour comprendre le plan d'exécution. Chronométrage des temps de réponse pour avoir une baseline solide.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">ii.</div>
+        <div class="step-content">
+          <h3>Identification des goulets</h3>
+          <p>Repérage des full table scans, des jointures sans index, des requêtes qui examinent un nombre de lignes disproportionné par rapport au résultat attendu.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">iii.</div>
+        <div class="step-content">
+          <h3>Application progressive</h3>
+          <p>Une optimisation à la fois, pour pouvoir mesurer son impact propre. Pas de changement groupé qui rend impossible l'attribution du gain à telle ou telle action.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">iv.</div>
+        <div class="step-content">
+          <h3>Mesure après optimisation</h3>
+          <p>Re-test des mêmes requêtes pour quantifier le gain. Validation que les optimisations n'ont pas dégradé d'autres requêtes.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="contact-section">
+    <div class="section-num">/ 04 — CONTACT</div>
+    <h2>Disponible <em style="font-style: italic; color: var(--accent-soft);">pour alternance</em></h2>
+    <p>Data Analyst · Administrateur BDD · Toulouse et périphérie · Septembre 2026</p>
+
+    <div class="links">
+      <a href="https://github.com/Ange-Dagou/optimisation-bdd-mysql" class="btn btn-primary">
+        → Voir le code sur GitHub
+      </a>
+      <a href="mailto:angedagou08@gmail.com" class="btn btn-outline">
+        ✉ angedagou08@gmail.com
+      </a>
+      <a href="https://www.linkedin.com/in/vavo-ange-dagou-a863353ba" class="btn btn-outline">
+        in/ LinkedIn
+      </a>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  © 2026 Dagou Vavo Ange Mondésire — Toulouse
+</footer>
+
+</body>
+</html>
