@@ -95,4 +95,4 @@ C'est cette approche méthodique qui m'a permis d'arriver à une réduction de 4
 ## Auteur
 
 **Dagou Vavo Ange Mondésire** – angedagou08@gmail.com
-Étudiant en L2 MIASHS à l'Université Toulouse 2 Jean Jaurès.
+Étudiant en Licence MIASHS à l'Université Toulouse 2 Jean Jaurès.
